@@ -24,15 +24,31 @@ jobs:
         run: |
           git clone --depth=1 --branch "${GITHUB_REF_NAME:-main}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Configure Deployment Environment
         run: |
-          REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
-          SITE_URL="https://${OWNER}.github.io"
-          if [ "${REPO_NAME,,}" = "${OWNER}.github.io" ]; then
-            BASE_PATH="/"
+          if [ -n "${{ steps.pages.outputs.origin }}" ]; then
+            SITE_URL="${{ steps.pages.outputs.origin }}"
+            BASE_PATH="${{ steps.pages.outputs.base_path }}/"
           else
-            BASE_PATH="/${REPO_NAME}/"
+            REPO_NAME="${GITHUB_REPOSITORY#*/}"
+            OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+            SITE_URL="https://${OWNER}.github.io"
+            if [ "${REPO_NAME,,}" = "${OWNER}.github.io" ]; then
+              BASE_PATH="/"
+            else
+              BASE_PATH="/${REPO_NAME}/"
+            fi
+          fi
+          if [ -f public/CNAME ]; then
+            CNAME_DOMAIN=$(head -n 1 public/CNAME | tr -d '[:space:]')
+            if [ -n "$CNAME_DOMAIN" ]; then
+              SITE_URL="https://${CNAME_DOMAIN}"
+              BASE_PATH="/"
+            fi
           fi
           echo "SITE_URL=${SITE_URL}" >> $GITHUB_ENV
           echo "BASE_PATH=${BASE_PATH}" >> $GITHUB_ENV
